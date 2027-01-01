@@ -1,0 +1,164 @@
+{
+  "version": "hurricast_v2_phase4b",
+  "generated_utc": "2027-01-01T08:22:04Z",
+  "train_years": [
+    2008,
+    2009,
+    2010,
+    2011,
+    2012,
+    2013,
+    2014,
+    2015,
+    2016
+  ],
+  "val_years": [
+    2017,
+    2018,
+    2019,
+    2020
+  ],
+  "sealed_test_status": "LOCKED_UNTOUCHED",
+  "checkpoints": {
+    "v2_tau120h.joblib": {
+      "path": "/workspace/hurricast/models/phase4b_v2/hurricast_v2_full/v2_tau120h.joblib",
+      "bytes": 3753129,
+      "sha256": "f44a3364395b9074986829191e83f8cb14cc04d39e63ed145ac04ff671e59d7c"
+    },
+    "v2_tau24h.joblib": {
+      "path": "/workspace/hurricast/models/phase4b_v2/hurricast_v2_full/v2_tau24h.joblib",
+      "bytes": 3924521,
+      "sha256": "716837b0ccead3de8f466f9a821b460d0ebc77c9d1fdb6775abb8fe37acc2bed"
+    },
+    "v2_tau48h.joblib": {
+      "path": "/workspace/hurricast/models/phase4b_v2/hurricast_v2_full/v2_tau48h.joblib",
+      "bytes": 3882809,
+      "sha256": "a5a6a59d0f01160cc61bdd13be9e5179fd9ee0599ccd348c6c245b4e408ade4e"
+    },
+    "v2_tau72h.joblib": {
+      "path": "/workspace/hurricast/models/phase4b_v2/hurricast_v2_full/v2_tau72h.joblib",
+      "bytes": 3863017,
+      "sha256": "4c75ecae4a2f69acd20fb999d6332bcb5913cdea2c5c5551c34e29111e0a64e2"
+    },
+    "v2_tau96h.joblib": {
+      "path": "/workspace/hurricast/models/phase4b_v2/hurricast_v2_full/v2_tau96h.joblib",
+      "bytes": 3826361,
+      "sha256": "834768e2ed61039e4b2e2d603a922389a4540a63bbd6da0b436fbeecee55a39f"
+    }
+  },
+  "meta": {
+    "include_synoptic_imagery": true,
+    "leads": {
+      "24": {
+        "n_features_track": 73,
+        "n_features_regime": 48,
+        "n_features_unc": 51,
+        "tvcn_oof_mae_km": 87.02,
+        "m4_oof_mae_km": 78.18,
+        "alpha_opt": 0.9,
+        "q_circ_static": 1.4335,
+        "q_circ_rolling": {
+          "2017": 1.3612,
+          "2018": 1.44,
+          "2019": 1.5114,
+          "2020": 1.5504
+        },
+        "q_ell_static": 2.4563,
+        "q_ell_rolling": {
+          "2017": 2.3254,
+          "2018": 2.4171,
+          "2019": 2.5318,
+          "2020": 2.6362
+        }
+      },
+      "48": {
+        "n_features_track": 73,
+        "n_features_regime": 48,
+        "n_features_unc": 51,
+        "tvcn_oof_mae_km": 156.81,
+        "m4_oof_mae_km": 146.66,
+        "alpha_opt": 0.85,
+        "q_circ_static": 1.468,
+        "q_circ_rolling": {
+          "2017": 1.4119,
+          "2018": 1.4123,
+          "2019": 1.464,
+          "2020": 1.5179
+        },
+        "q_ell_static": 2.5147,
+        "q_ell_rolling": {
+          "2017": 2.413,
+          "2018": 2.4534,
+          "2019": 2.5309,
+          "2020": 2.6119
+        }
+      },
+      "72": {
+        "n_features_track": 73,
+        "n_features_regime": 48,
+        "n_features_unc": 51,
+        "tvcn_oof_mae_km": 237.09,
+        "m4_oof_mae_km": 225.95,
+        "alpha_opt": 0.7,
+        "q_circ_static": 1.5583,
+        "q_circ_rolling": {
+          "2017": 1.514,
+          "2018": 1.6497,
+          "2019": 1.6502,
+          "2020": 1.6813
+        },
+        "q_ell_static": 2.6645,
+        "q_ell_rolling": {
+          "2017": 2.5857,
+          "2018": 2.8851,
+          "2019": 2.8504,
+          "2020": 2.8538
+        }
+      },
+      "96": {
+        "n_features_track": 73,
+        "n_features_regime": 48,
+        "n_features_unc": 51,
+        "tvcn_oof_mae_km": 343.36,
+        "m4_oof_mae_km": 329.34,
+        "alpha_opt": 0.38,
+        "q_circ_static": 1.4703,
+        "q_circ_rolling": {
+          "2017": 1.4254,
+          "2018": 1.6759,
+          "2019": 1.7495,
+          "2020": 1.7728
+        },
+        "q_ell_static": 2.492,
+        "q_ell_rolling": {
+          "2017": 2.3991,
+          "2018": 2.706,
+          "2019": 2.7748,
+          "2020": 2.8389
+        }
+      },
+      "120": {
+        "n_features_track": 73,
+        "n_features_regime": 48,
+        "n_features_unc": 51,
+        "tvcn_oof_mae_km": 471.21,
+        "m4_oof_mae_km": 448.19,
+        "alpha_opt": 0.43,
+        "q_circ_static": 1.3899,
+        "q_circ_rolling": {
+          "2017": 1.3267,
+          "2018": 1.4252,
+          "2019": 1.5063,
+          "2020": 1.5526
+        },
+        "q_ell_static": 2.4301,
+        "q_ell_rolling": {
+          "2017": 2.2941,
+          "2018": 2.4242,
+          "2019": 2.5525,
+          "2020": 2.585
+        }
+      }
+    }
+  }
+}
