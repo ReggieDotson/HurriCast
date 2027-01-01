@@ -4,19 +4,24 @@ Builds compact multi-channel (11, 64, 128) float16 tensors over the Atlantic/Nor
 steering domain (5N-55N, 125W-15W) strictly causally at forecast time t0:
 
   Channels (11 total):
-    0-2: GridSat-B1 IR window (irwin_cdr, K) at t0, t0-3h, t0-6h
-    3-5: GridSat-B1 Water Vapor (irwvp, K) at t0, t0-3h, t0-6h
-    6:   ARCO-ERA5 500 hPa geopotential height (z500, m) at t0
-    7:   ARCO-ERA5 6h z500 tendency: z500(t0) - z500(t0-6h) (m)
-    8:   ARCO-ERA5 MSLP (hPa) at t0
-    9:   ARCO-ERA5 6h MSLP tendency: mslp(t0) - mslp(t0-6h) (hPa)
-    10:  NOAA OISST v2.1 daily SST anomaly (deg C) from t0 - 1 day (strictly causal)
+    0:  GridSat-B1 IR window (irwin_cdr, K) at t0
+    1:  GridSat-B1 IR window (irwin_cdr, K) at t0 - 6h
+    2:  GridSat-B1 6h IR tendency: irwin(t0) - irwin(t0 - 6h) (K)
+    3:  GridSat-B1 Water Vapor (irwvp, K) at t0
+    4:  GridSat-B1 Water Vapor (irwvp, K) at t0 - 6h
+    5:  GridSat-B1 6h WV tendency: irwvp(t0) - irwvp(t0 - 6h) (K)
+    6:  ARCO-ERA5 500 hPa geopotential height (z500, m) at t0
+    7:  ARCO-ERA5 6h z500 tendency: z500(t0) - z500(t0 - 6h) (m)
+    8:  ARCO-ERA5 MSLP (hPa) at t0
+    9:  ARCO-ERA5 6h MSLP tendency: mslp(t0) - mslp(t0 - 6h) (hPa)
+    10: NOAA OISST v2.1 daily SST anomaly (deg C) from t0 - 1 day (strictly causal)
 
-Caches each source by unique UTC timestamp on disk as compact float16 .npz files so
-simultaneous storms share frames and interrupted runs resume cleanly.
+Caches each source by unique UTC timestamp on disk as compact float16 .npz files and
+compiles per-year float16 tensor archives so interrupted runs resume cleanly.
 """
 from __future__ import annotations
 
+import json
 import os
 import tempfile
 import threading
@@ -24,10 +29,14 @@ import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from typing import Iterable
 
 import netCDF4
 import numpy as np
+import pandas as pd
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 import xarray as xr
 
 # Steering domain: 5N-55N, 125W-15W
@@ -40,11 +49,11 @@ TARGET_LONS = np.linspace(LON_MIN, LON_MAX, GRID_W, dtype=np.float32)
 
 CHANNEL_NAMES = (
     "irwin_t0",
-    "irwin_t0m3",
     "irwin_t0m6",
+    "dirwin_6h",
     "irwvp_t0",
-    "irwvp_t0m3",
     "irwvp_t0m6",
+    "dirwvp_6h",
     "z500_t0",
     "dz500_6h",
     "mslp_t0",
@@ -52,12 +61,37 @@ CHANNEL_NAMES = (
     "oisst_anom_t0m1d",
 )
 
+# Channel group slices for ablation ladder H1 -> H2 -> H3
+H1_CHANNELS = (0, 1, 2, 3, 4, 5)           # Pure satellite (IR + WV + 6h tendencies)
+H2_CHANNELS = (0, 1, 2, 3, 4, 5, 6, 7, 8, 9)  # + Synoptic pressure contours (z500, MSLP + tendencies)
+H3_CHANNELS = (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10)  # + Causal OISST anomaly
+
 GRIDSAT_BASE = "https://noaa-cdr-gridsat-b1-pds.s3.amazonaws.com/data"
 OISST_BASE = "https://noaa-cdr-sea-surface-temp-optimum-interpolation-pds.s3.amazonaws.com/data/v2.1/avhrr"
 ARCO_ERA5_URL = "https://storage.googleapis.com/gcp-public-data-arco-era5/ar/full_37-1h-0p25deg-chunk-1.zarr-v3"
 G_STANDARD = 9.80665
+SEALED_TEST_MIN_YEAR = 2021
+
 _NC_LOCK = threading.Lock()
 _ERA5_LOCK = threading.Lock()
+_THREAD_LOCAL = threading.local()
+
+
+def _get_http_session() -> requests.Session:
+    sess = getattr(_THREAD_LOCAL, "session", None)
+    if sess is None:
+        sess = requests.Session()
+        retry = Retry(
+            total=4,
+            backoff_factor=0.5,
+            status_forcelist=(429, 500, 502, 503, 504),
+            allowed_methods=("GET",),
+        )
+        adapter = HTTPAdapter(max_retries=retry, pool_connections=32, pool_maxsize=32)
+        sess.mount("https://", adapter)
+        sess.mount("http://", adapter)
+        _THREAD_LOCAL.session = sess
+    return sess
 
 
 def _bilinear_regrid_2d(
@@ -75,46 +109,76 @@ def _bilinear_regrid_2d(
         src_lon = src_lon[::-1]
         field = field[:, ::-1]
 
-    iy = np.clip(np.searchsorted(src_lat, dst_lat) - 1, 0, len(src_lat) - 2)
-    ix = np.clip(np.searchsorted(src_lon, dst_lon) - 1, 0, len(src_lon) - 2)
+    fi = np.interp(dst_lat, src_lat, np.arange(len(src_lat), dtype=np.float32))
+    fj = np.interp(dst_lon, src_lon, np.arange(len(src_lon), dtype=np.float32))
+    i0 = np.clip(np.floor(fi).astype(np.int32), 0, len(src_lat) - 2)
+    j0 = np.clip(np.floor(fj).astype(np.int32), 0, len(src_lon) - 2)
+    wy = (fi - i0)[:, None]
+    wx = (fj - j0)[None, :]
 
-    wy = ((dst_lat - src_lat[iy]) / np.maximum(src_lat[iy + 1] - src_lat[iy], 1e-9))[:, None]
-    wx = ((dst_lon - src_lon[ix]) / np.maximum(src_lon[ix + 1] - src_lon[ix], 1e-9))[None, :]
+    f00 = field[i0[:, None], j0[None, :]]
+    f01 = field[i0[:, None], j0[None, :] + 1]
+    f10 = field[i0[:, None] + 1, j0[None, :]]
+    f11 = field[i0[:, None] + 1, j0[None, :] + 1]
 
-    f00 = field[np.ix_(iy, ix)]
-    f01 = field[np.ix_(iy, ix + 1)]
-    f10 = field[np.ix_(iy + 1, ix)]
-    f11 = field[np.ix_(iy + 1, ix + 1)]
+    w00 = (1.0 - wy) * (1.0 - wx)
+    w01 = (1.0 - wy) * wx
+    w10 = wy * (1.0 - wx)
+    w11 = wy * wx
 
-    # NaN-aware weighted average so isolated missing pixels do not wipe out neighbors
-    vals = np.stack([f00, f01, f10, f11], axis=0)
-    wts = np.stack(
-        [(1.0 - wy) * (1.0 - wx), (1.0 - wy) * wx, wy * (1.0 - wx), wy * wx],
-        axis=0,
-    )
-    valid = np.isfinite(vals)
-    w_sum = np.sum(np.where(valid, wts, 0.0), axis=0)
-    num = np.sum(np.where(valid, vals * wts, 0.0), axis=0)
-    out = np.where(w_sum > 1e-6, num / np.maximum(w_sum, 1e-9), np.nan)
+    num = np.zeros_like(f00, dtype=np.float32)
+    den = np.zeros_like(f00, dtype=np.float32)
+    for f, w in ((f00, w00), (f01, w01), (f10, w10), (f11, w11)):
+        m = np.isfinite(f)
+        num += np.where(m, f * w, 0.0)
+        den += np.where(m, w, 0.0)
+    out = np.where(den > 1e-6, num / np.maximum(den, 1e-6), np.nan)
     return out.astype(np.float16)
 
 
-def causal_oisst_date(t0_utc: datetime) -> date:
-    """Strictly causal OISST date: always the calendar day BEFORE t0_utc (never same or future day)."""
+def extract_storm_crop(
+    tensor_chw: np.ndarray,
+    lat0: float,
+    lon0: float,
+    crop_size: int = 16,
+    half_deg: float = 12.0,
+) -> np.ndarray:
+    """Bilinearly extract a storm-centered (C, crop_size, crop_size) crop around (lat0, lon0)."""
+    dst_lat = np.linspace(lat0 - half_deg, lat0 + half_deg, crop_size, dtype=np.float32)
+    dst_lon = np.linspace(lon0 - half_deg, lon0 + half_deg, crop_size, dtype=np.float32)
+
+    fi = (dst_lat - LAT_MIN) / (LAT_MAX - LAT_MIN) * (GRID_H - 1)
+    fj = (dst_lon - LON_MIN) / (LON_MAX - LON_MIN) * (GRID_W - 1)
+    fi = np.clip(fi, 0.0, GRID_H - 1.001)
+    fj = np.clip(fj, 0.0, GRID_W - 1.001)
+
+    i0 = np.floor(fi).astype(np.int32)
+    j0 = np.floor(fj).astype(np.int32)
+    wy = (fi - i0)[None, :, None]
+    wx = (fj - j0)[None, None, :]
+
+    x = tensor_chw.astype(np.float32)
+    f00 = x[:, i0[:, None], j0[None, :]]
+    f01 = x[:, i0[:, None], j0[None, :] + 1]
+    f10 = x[:, i0[:, None] + 1, j0[None, :]]
+    f11 = x[:, i0[:, None] + 1, j0[None, :] + 1]
+
+    out = (
+        f00 * (1.0 - wy) * (1.0 - wx)
+        + f01 * (1.0 - wy) * wx
+        + f10 * wy * (1.0 - wx)
+        + f11 * wy * wx
+    )
+    return out.astype(np.float32)
+
+
+def causal_gridsat_times(t0_utc: datetime) -> tuple[datetime, datetime]:
+    """Strictly causal 6-hourly GridSat timestamps: (t0, t0-6h), all <= t0."""
     if t0_utc.tzinfo is None:
         t0_utc = t0_utc.replace(tzinfo=timezone.utc)
     else:
         t0_utc = t0_utc.astimezone(timezone.utc)
-    return (t0_utc - timedelta(days=1)).date()
-
-
-def causal_gridsat_times(t0_utc: datetime) -> tuple[datetime, datetime, datetime]:
-    """Strictly causal GridSat-B1 timestamps: (t0, t0-3h, t0-6h), all <= t0."""
-    if t0_utc.tzinfo is None:
-        t0_utc = t0_utc.replace(tzinfo=timezone.utc)
-    else:
-        t0_utc = t0_utc.astimezone(timezone.utc)
-    times = (t0_utc, t0_utc - timedelta(hours=3), t0_utc - timedelta(hours=6))
+    times = (t0_utc, t0_utc - timedelta(hours=6))
     assert all(t <= t0_utc for t in times)
     return times
 
@@ -128,6 +192,17 @@ def causal_era5_times(t0_utc: datetime) -> tuple[datetime, datetime]:
     times = (t0_utc, t0_utc - timedelta(hours=6))
     assert all(t <= t0_utc for t in times)
     return times
+
+
+def causal_oisst_date(t0_utc: datetime) -> date:
+    """Strictly causal OISST date: strictly t0 - 1 calendar day (never same-day or future)."""
+    if t0_utc.tzinfo is None:
+        t0_utc = t0_utc.replace(tzinfo=timezone.utc)
+    else:
+        t0_utc = t0_utc.astimezone(timezone.utc)
+    d = (t0_utc - timedelta(days=1)).date()
+    assert d < t0_utc.date()
+    return d
 
 
 class CausalImageryExtractor:
@@ -159,7 +234,13 @@ class CausalImageryExtractor:
             return d["irwin"], d["irwvp"]
 
         url = f"{GRIDSAT_BASE}/{ts_utc.year}/GRIDSAT-B1.{ts_utc.year:04d}.{ts_utc.month:02d}.{ts_utc.day:02d}.{ts_utc.hour:02d}.v02r01.nc"
-        resp = requests.get(url, timeout=60)
+        sess = _get_http_session()
+        resp = sess.get(url, timeout=60)
+        if resp.status_code == 404:
+            # Rare missing GridSat file: store NaN frame so caller can gracefully impute
+            nan_grid = np.full((GRID_H, GRID_W), np.nan, dtype=np.float16)
+            np.savez_compressed(cache_fp, irwin=nan_grid, irwvp=nan_grid)
+            return nan_grid, nan_grid
         resp.raise_for_status()
 
         with tempfile.NamedTemporaryFile(suffix=".nc", delete=False) as tmp:
@@ -167,8 +248,6 @@ class CausalImageryExtractor:
             tmp_path = tmp.name
         try:
             with _NC_LOCK, netCDF4.Dataset(tmp_path, "r") as ds:
-                # GridSat-B1 stores valid_range in Kelvin while data is packed int16, which trips
-                # netCDF4's auto-masking before scaling. Disable auto_maskandscale and unpack explicitly.
                 ds.set_auto_maskandscale(False)
                 lats = np.asarray(ds["lat"][:], dtype=np.float32)
                 lons = np.asarray(ds["lon"][:], dtype=np.float32)
@@ -218,7 +297,6 @@ class CausalImageryExtractor:
 
         ds = self._get_era5_ds()
         t_sel = np.datetime64(ts_utc.strftime("%Y-%m-%dT%H:00:00"))
-        # ERA5 latitude is 90..-90, longitude is 0..359.75 (125W..15W -> 235..345)
         lat_slice = slice(LAT_MAX + 0.5, LAT_MIN - 0.5)
         lon_slice = slice(360.0 + LON_MIN - 0.5, 360.0 + LON_MAX + 0.5)
 
@@ -236,6 +314,52 @@ class CausalImageryExtractor:
         np.savez_compressed(cache_fp, z500=z500_grid, mslp=mslp_grid)
         return z500_grid, mslp_grid
 
+    def fetch_era5_batch(self, ts_list: list[datetime], batch_size: int = 48, max_workers: int = 6) -> list[str]:
+        """Fast parallel batched ARCO-ERA5 fetch for uncached timestamps."""
+        missing = []
+        for t in sorted(set(t.astimezone(timezone.utc) for t in ts_list)):
+            key = t.strftime("%Y%m%d_%H")
+            if not (self.era5_dir / f"era5_{key}.npz").exists():
+                missing.append(t)
+        if not missing:
+            return []
+
+        ds = self._get_era5_ds()
+        lat_slice = slice(LAT_MAX + 0.5, LAT_MIN - 0.5)
+        lon_slice = slice(360.0 + LON_MIN - 0.5, 360.0 + LON_MAX + 0.5)
+        # Read coordinates once
+        sample_da = ds["mean_sea_level_pressure"].sel(latitude=lat_slice, longitude=lon_slice)
+        sub_lat = np.asarray(sample_da["latitude"].values, dtype=np.float32)
+        sub_lon = np.asarray(sample_da["longitude"].values, dtype=np.float32) - 360.0
+
+        chunks = [missing[i : i + batch_size] for i in range(0, len(missing), batch_size)]
+        errors: list[str] = []
+
+        def _fetch_chunk(chunk: list[datetime]):
+            t_sel = np.array([np.datetime64(t.strftime("%Y-%m-%dT%H:00:00")) for t in chunk])
+            z500_arr = np.asarray(
+                ds["geopotential"].sel(time=t_sel, level=500, latitude=lat_slice, longitude=lon_slice).values,
+                dtype=np.float32,
+            ) / G_STANDARD
+            mslp_arr = np.asarray(
+                ds["mean_sea_level_pressure"].sel(time=t_sel, latitude=lat_slice, longitude=lon_slice).values,
+                dtype=np.float32,
+            ) / 100.0
+            for idx, t in enumerate(chunk):
+                z_grid = _bilinear_regrid_2d(sub_lat, sub_lon, z500_arr[idx])
+                p_grid = _bilinear_regrid_2d(sub_lat, sub_lon, mslp_arr[idx])
+                key = t.strftime("%Y%m%d_%H")
+                np.savez_compressed(self.era5_dir / f"era5_{key}.npz", z500=z_grid, mslp=p_grid)
+
+        with ThreadPoolExecutor(max_workers=max_workers) as pool:
+            futs = {pool.submit(_fetch_chunk, ch): ch for ch in chunks}
+            for fut in as_completed(futs):
+                try:
+                    fut.result()
+                except Exception as exc:
+                    errors.append(f"era5_chunk({futs[fut][0].isoformat()}): {exc}")
+        return errors
+
     def fetch_oisst_anom(self, obs_date: date) -> np.ndarray:
         """Fetch & cache NOAA OISST v2.1 daily SST anomaly (deg C) on (64, 128) float16."""
         key = obs_date.strftime("%Y%m%d")
@@ -244,7 +368,8 @@ class CausalImageryExtractor:
             return np.load(cache_fp)["anom"]
 
         url = f"{OISST_BASE}/{obs_date.strftime('%Y%m')}/oisst-avhrr-v02r01.{key}.nc"
-        resp = requests.get(url, timeout=60)
+        sess = _get_http_session()
+        resp = sess.get(url, timeout=60)
         resp.raise_for_status()
 
         with tempfile.NamedTemporaryFile(suffix=".nc", delete=False) as tmp:
@@ -253,7 +378,7 @@ class CausalImageryExtractor:
         try:
             with _NC_LOCK, netCDF4.Dataset(tmp_path, "r") as ds:
                 lats = np.asarray(ds["lat"][:], dtype=np.float32)
-                lons = np.asarray(ds["lon"][:], dtype=np.float32)  # 0.125..359.875
+                lons = np.asarray(ds["lon"][:], dtype=np.float32)
                 lat_idx = np.where((lats >= LAT_MIN - 0.5) & (lats <= LAT_MAX + 0.5))[0]
                 lon_idx = np.where((lons >= 360.0 + LON_MIN - 0.5) & (lons <= 360.0 + LON_MAX + 0.5))[0]
                 i0, i1 = int(lat_idx[0]), int(lat_idx[-1]) + 1
@@ -272,37 +397,37 @@ class CausalImageryExtractor:
         np.savez_compressed(cache_fp, anom=anom_grid)
         return anom_grid
 
-    def extract_sample(self, storm_id: str, t0_utc: datetime, save_tensor: bool = True) -> np.ndarray:
-        """Assemble strictly causal (11, 64, 128) float16 synoptic-vision tensor for (storm_id, t0_utc)."""
+    def build_tensor(self, t0_utc: datetime, save_tensor: bool = False) -> np.ndarray:
+        """Assemble strictly causal (11, 64, 128) float16 synoptic-vision tensor for t0_utc."""
         if t0_utc.tzinfo is None:
             t0_utc = t0_utc.replace(tzinfo=timezone.utc)
         else:
             t0_utc = t0_utc.astimezone(timezone.utc)
 
-        tensor_fp = self.tensor_dir / f"{storm_id}_{t0_utc.strftime('%Y%m%d_%H')}.npz"
-        if tensor_fp.exists():
+        key = t0_utc.strftime("%Y%m%d_%H")
+        tensor_fp = self.tensor_dir / f"synop_{key}.npz"
+        if save_tensor and tensor_fp.exists():
             return np.load(tensor_fp)["x"]
 
-        gs_t0, gs_m3, gs_m6 = causal_gridsat_times(t0_utc)
-        e5_t0, e5_m6 = causal_era5_times(t0_utc)
+        gs_t0, gs_t6 = causal_gridsat_times(t0_utc)
+        e5_t0, e5_t6 = causal_era5_times(t0_utc)
         sst_day = causal_oisst_date(t0_utc)
 
-        # Strict causality assertions
-        assert gs_t0 <= t0_utc and gs_m3 < t0_utc and gs_m6 < t0_utc
-        assert e5_t0 <= t0_utc and e5_m6 < t0_utc
-        assert sst_day < t0_utc.date()
-
         ir0, wv0 = self.fetch_gridsat_frame(gs_t0)
-        ir3, wv3 = self.fetch_gridsat_frame(gs_m3)
-        ir6, wv6 = self.fetch_gridsat_frame(gs_m6)
+        ir6, wv6 = self.fetch_gridsat_frame(gs_t6)
         z0, p0 = self.fetch_era5_frame(e5_t0)
-        z6, p6 = self.fetch_era5_frame(e5_m6)
+        z6, p6 = self.fetch_era5_frame(e5_t6)
         sst = self.fetch_oisst_anom(sst_day)
 
+        dir_6h = (ir0.astype(np.float32) - ir6.astype(np.float32)).astype(np.float16)
+        dwv_6h = (wv0.astype(np.float32) - wv6.astype(np.float32)).astype(np.float16)
         dz = (z0.astype(np.float32) - z6.astype(np.float32)).astype(np.float16)
         dp = (p0.astype(np.float32) - p6.astype(np.float32)).astype(np.float16)
 
-        tensor = np.stack([ir0, ir3, ir6, wv0, wv3, wv6, z0, dz, p0, dp, sst], axis=0).astype(np.float16)
+        tensor = np.stack(
+            [ir0, ir6, dir_6h, wv0, wv6, dwv_6h, z0, dz, p0, dp, sst],
+            axis=0,
+        ).astype(np.float16)
         if save_tensor:
             np.savez_compressed(tensor_fp, x=tensor)
         return tensor
@@ -310,12 +435,14 @@ class CausalImageryExtractor:
     def prewarm_unique_timestamps(
         self,
         t0_list: list[datetime],
-        max_workers: int = 4,
+        max_workers: int = 20,
+        era5_batch_size: int = 48,
+        era5_workers: int = 6,
     ) -> dict:
         """Fetch unique causal timestamps in parallel (deduplicating simultaneous storms)."""
-        gs_set = set()
-        e5_set = set()
-        sst_set = set()
+        gs_set: set[datetime] = set()
+        e5_set: set[datetime] = set()
+        sst_set: set[date] = set()
         for t0 in t0_list:
             for t in causal_gridsat_times(t0):
                 gs_set.add(t)
@@ -324,21 +451,26 @@ class CausalImageryExtractor:
             sst_set.add(causal_oisst_date(t0))
 
         t_start = time.time()
-        errors = []
+        errors: list[tuple[str, str, str]] = []
+
+        # 1. OISST + GridSat via connection-pooled thread pool
         with ThreadPoolExecutor(max_workers=max_workers) as pool:
             futs = {}
             for d in sorted(sst_set):
                 futs[pool.submit(self.fetch_oisst_anom, d)] = ("oisst", str(d))
             for t in sorted(gs_set):
                 futs[pool.submit(self.fetch_gridsat_frame, t)] = ("gridsat", t.isoformat())
-            for t in sorted(e5_set):
-                futs[pool.submit(self.fetch_era5_frame, t)] = ("era5", t.isoformat())
             for fut in as_completed(futs):
                 src, key = futs[fut]
                 try:
                     fut.result()
                 except Exception as exc:
                     errors.append((src, key, str(exc)))
+
+        # 2. Batched ARCO-ERA5 via Zarr chunk reads
+        e5_errs = self.fetch_era5_batch(sorted(e5_set), batch_size=era5_batch_size, max_workers=era5_workers)
+        for e in e5_errs:
+            errors.append(("era5", "batch", e))
 
         elapsed = time.time() - t_start
         return {
@@ -349,3 +481,92 @@ class CausalImageryExtractor:
             "elapsed_sec": elapsed,
             "errors": errors,
         }
+
+    def build_yearly_archives(
+        self,
+        samples_df: pd.DataFrame,
+        out_dir: str | Path,
+        years: Iterable[int],
+        allow_sealed_test: bool = False,
+        max_workers: int = 20,
+    ) -> dict:
+        """Build compact per-year float16 (N_t0, 11, 64, 128) .npy archives + timestamp index.
+
+        STRICT ANTI-LEAKAGE GUARD: Blocks any year >= 2021 unless allow_sealed_test=True.
+        """
+        years_list = sorted(int(y) for y in years)
+        if not allow_sealed_test and any(y >= SEALED_TEST_MIN_YEAR for y in years_list):
+            raise ValueError(
+                f"Anti-leakage guard: refusing to extract imagery for sealed test years "
+                f"{[y for y in years_list if y >= SEALED_TEST_MIN_YEAR]} without allow_sealed_test=True."
+            )
+
+        out_path = Path(out_dir)
+        out_path.mkdir(parents=True, exist_ok=True)
+        summary: dict[str, dict] = {}
+
+        for y in years_list:
+            sub = samples_df[samples_df["year"] == y]
+            if not allow_sealed_test and (sub["split"] == "sealed_test").any():
+                raise ValueError(f"Anti-leakage guard: sealed_test rows found in year {y}!")
+
+            uniq_ts = sorted(
+                pd.Timestamp(t).to_pydatetime().replace(tzinfo=timezone.utc)
+                for t in sub["t0_utc"].unique()
+            )
+            npy_fp = out_path / f"hemisphere_{y}.npy"
+            idx_fp = out_path / f"timestamps_{y}.json"
+            if npy_fp.exists() and idx_fp.exists():
+                existing = json.loads(idx_fp.read_text(encoding="utf-8"))
+                if len(existing["timestamps_utc"]) == len(uniq_ts):
+                    summary[str(y)] = {
+                        "status": "cached",
+                        "n_timestamps": len(uniq_ts),
+                        "bytes": npy_fp.stat().st_size,
+                    }
+                    continue
+
+            t_y0 = time.time()
+            pre = self.prewarm_unique_timestamps(uniq_ts, max_workers=max_workers)
+            if pre["errors"]:
+                # Retry any transient errors once sequentially
+                for src, key, _ in pre["errors"]:
+                    if src == "gridsat":
+                        self.fetch_gridsat_frame(datetime.fromisoformat(key))
+                    elif src == "oisst":
+                        self.fetch_oisst_anom(date.fromisoformat(key))
+                self.fetch_era5_batch(
+                    [t for ts in uniq_ts for t in causal_era5_times(ts)],
+                    batch_size=32,
+                    max_workers=4,
+                )
+
+            arr = np.empty((len(uniq_ts), len(CHANNEL_NAMES), GRID_H, GRID_W), dtype=np.float16)
+            for i, ts in enumerate(uniq_ts):
+                arr[i] = self.build_tensor(ts, save_tensor=False)
+
+            np.save(npy_fp, arr)
+            meta = {
+                "year": y,
+                "split": str(sub["split"].iloc[0]) if len(sub) else "unknown",
+                "channels": list(CHANNEL_NAMES),
+                "shape": list(arr.shape),
+                "timestamps_utc": [t.strftime("%Y-%m-%dT%H:%M:%SZ") for t in uniq_ts],
+                "nan_frac_per_channel": [float(np.isnan(arr[:, c]).mean()) for c in range(arr.shape[1])],
+            }
+            idx_fp.write_text(json.dumps(meta, indent=2), encoding="utf-8")
+            elapsed = time.time() - t_y0
+            summary[str(y)] = {
+                "status": "built",
+                "n_timestamps": len(uniq_ts),
+                "elapsed_sec": round(elapsed, 1),
+                "bytes": npy_fp.stat().st_size,
+                "nan_max": round(max(meta["nan_frac_per_channel"]), 4),
+            }
+            print(
+                f"[imagery] {y}: {len(uniq_ts)} timestamps built in {elapsed:.1f}s "
+                f"({npy_fp.stat().st_size / 1e6:.1f} MB, max_nan={max(meta['nan_frac_per_channel']):.3f})",
+                flush=True,
+            )
+
+        return summary

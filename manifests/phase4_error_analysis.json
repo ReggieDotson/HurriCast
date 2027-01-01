@@ -1,0 +1,318 @@
+{
+  "regimes_72h": {
+    "Recurving (NE turn)": {
+      "n": 267,
+      "ofcl_err_km": 274.1,
+      "h3_err_km": 1220.2,
+      "h4_err_km": 281.7,
+      "ofcl_cap_pct": 49.1,
+      "h4_cap_pct": 73.0,
+      "ofcl_r_km": 202.6,
+      "h4_r_km": 342.2,
+      "r_red_pct": -68.9
+    },
+    "Straight Westward": {
+      "n": 609,
+      "ofcl_err_km": 161.0,
+      "h3_err_km": 535.0,
+      "h4_err_km": 177.6,
+      "ofcl_cap_pct": 73.7,
+      "h4_cap_pct": 80.8,
+      "ofcl_r_km": 201.9,
+      "h4_r_km": 258.0,
+      "r_red_pct": -27.8
+    },
+    "Fast-moving (>=25 km/h)": {
+      "n": 224,
+      "ofcl_err_km": 186.2,
+      "h3_err_km": 852.6,
+      "h4_err_km": 216.6,
+      "ofcl_cap_pct": 66.1,
+      "h4_cap_pct": 75.9,
+      "ofcl_r_km": 202.2,
+      "h4_r_km": 282.4,
+      "r_red_pct": -39.7
+    },
+    "Slow/Stalling (<15 km/h)": {
+      "n": 449,
+      "ofcl_err_km": 204.0,
+      "h3_err_km": 695.7,
+      "h4_err_km": 212.2,
+      "ofcl_cap_pct": 65.9,
+      "h4_cap_pct": 81.7,
+      "ofcl_r_km": 203.1,
+      "h4_r_km": 296.5,
+      "r_red_pct": -46.0
+    },
+    "Major Hurricane (>=96 kt)": {
+      "n": 148,
+      "ofcl_err_km": 134.3,
+      "h3_err_km": 567.2,
+      "h4_err_km": 181.3,
+      "ofcl_cap_pct": 85.1,
+      "h4_cap_pct": 76.4,
+      "ofcl_r_km": 205.7,
+      "h4_r_km": 238.0,
+      "r_red_pct": -15.7
+    },
+    "Weak TS/TD (<50 kt)": {
+      "n": 433,
+      "ofcl_err_km": 196.8,
+      "h3_err_km": 654.3,
+      "h4_err_km": 189.8,
+      "ofcl_cap_pct": 62.4,
+      "h4_cap_pct": 85.5,
+      "ofcl_r_km": 201.0,
+      "h4_r_km": 302.0,
+      "r_red_pct": -50.2
+    }
+  },
+  "named_storms_72h": [
+    {
+      "storm_id": "AL092017",
+      "name": "Harvey (2017)",
+      "n_72h_cycles": 38,
+      "ofcl_err_km": 146.9,
+      "h4_err_km": 122.8,
+      "ofcl_r_km": 212.6,
+      "h4_r_km": 238.7,
+      "r_red_pct": -12.3,
+      "ofcl_cap_pct": 63.2,
+      "h4_cap_pct": 89.5
+    },
+    {
+      "storm_id": "AL112017",
+      "name": "Irma (2017)",
+      "n_72h_cycles": 45,
+      "ofcl_err_km": 131.1,
+      "h4_err_km": 193.3,
+      "ofcl_r_km": 212.6,
+      "h4_r_km": 202.2,
+      "r_red_pct": 4.9,
+      "ofcl_cap_pct": 95.6,
+      "h4_cap_pct": 60.0
+    },
+    {
+      "storm_id": "AL142018",
+      "name": "Michael (2018)",
+      "n_72h_cycles": 19,
+      "ofcl_err_km": 205.4,
+      "h4_err_km": 168.3,
+      "ofcl_r_km": 201.9,
+      "h4_r_km": 342.1,
+      "r_red_pct": -69.4,
+      "ofcl_cap_pct": 47.4,
+      "h4_cap_pct": 84.2
+    },
+    {
+      "storm_id": "AL052019",
+      "name": "Dorian (2019)",
+      "n_72h_cycles": 51,
+      "ofcl_err_km": 128.8,
+      "h4_err_km": 122.1,
+      "ofcl_r_km": 198.6,
+      "h4_r_km": 232.1,
+      "r_red_pct": -16.9,
+      "ofcl_cap_pct": 78.4,
+      "h4_cap_pct": 84.3
+    },
+    {
+      "storm_id": "AL132020",
+      "name": "Laura (2020)",
+      "n_72h_cycles": 26,
+      "ofcl_err_km": 171.8,
+      "h4_err_km": 168.5,
+      "ofcl_r_km": 195.9,
+      "h4_r_km": 224.9,
+      "r_red_pct": -14.8,
+      "ofcl_cap_pct": 57.7,
+      "h4_cap_pct": 76.9
+    },
+    {
+      "storm_id": "AL192020",
+      "name": "Sally (2020)",
+      "n_72h_cycles": 15,
+      "ofcl_err_km": 181.3,
+      "h4_err_km": 118.2,
+      "ofcl_r_km": 195.9,
+      "h4_r_km": 264.3,
+      "r_red_pct": -34.9,
+      "ofcl_cap_pct": 66.7,
+      "h4_cap_pct": 93.3
+    },
+    {
+      "storm_id": "AL282020",
+      "name": "Zeta (2020)",
+      "n_72h_cycles": 10,
+      "ofcl_err_km": 250.5,
+      "h4_err_km": 282.1,
+      "ofcl_r_km": 195.9,
+      "h4_r_km": 275.0,
+      "r_red_pct": -40.4,
+      "ofcl_cap_pct": 60.0,
+      "h4_cap_pct": 70.0
+    }
+  ],
+  "h4_top_features": {
+    "rad_48h": [
+      {
+        "feature": "hours_since_genesis",
+        "importance": 57.0
+      },
+      {
+        "feature": "sin_doy",
+        "importance": 51.0
+      },
+      {
+        "feature": "pres0_mb",
+        "importance": 42.3
+      },
+      {
+        "feature": "spread_clp5_cons",
+        "importance": 37.3
+      },
+      {
+        "feature": "cons_lat",
+        "importance": 36.7
+      },
+      {
+        "feature": "h3_emb_14",
+        "importance": 36.7
+      },
+      {
+        "feature": "spread_avni_cons",
+        "importance": 35.3
+      },
+      {
+        "feature": "syn_sst_std",
+        "importance": 33.3
+      },
+      {
+        "feature": "syn_sst_local",
+        "importance": 32.3
+      },
+      {
+        "feature": "cons_dist_us",
+        "importance": 32.0
+      },
+      {
+        "feature": "syn_sst_nw",
+        "importance": 31.3
+      },
+      {
+        "feature": "syn_wv_nw",
+        "importance": 31.3
+      }
+    ],
+    "rad_72h": [
+      {
+        "feature": "hours_since_genesis",
+        "importance": 61.3
+      },
+      {
+        "feature": "sin_doy",
+        "importance": 56.3
+      },
+      {
+        "feature": "syn_sst_std",
+        "importance": 46.7
+      },
+      {
+        "feature": "h3_dlat_vs_cons",
+        "importance": 45.3
+      },
+      {
+        "feature": "spread_avni_cons",
+        "importance": 39.0
+      },
+      {
+        "feature": "syn_z_grad_ns",
+        "importance": 36.7
+      },
+      {
+        "feature": "syn_z_hemi_nw_min",
+        "importance": 34.7
+      },
+      {
+        "feature": "syn_sst_nw",
+        "importance": 32.7
+      },
+      {
+        "feature": "syn_z_grad_ew",
+        "importance": 32.0
+      },
+      {
+        "feature": "cons_lat",
+        "importance": 32.0
+      },
+      {
+        "feature": "syn_wv_nw",
+        "importance": 32.0
+      },
+      {
+        "feature": "h3_emb_15",
+        "importance": 31.0
+      }
+    ],
+    "rad_96h": [
+      {
+        "feature": "syn_wv_nw",
+        "importance": 49.3
+      },
+      {
+        "feature": "sin_doy",
+        "importance": 45.0
+      },
+      {
+        "feature": "cons_dist_atl",
+        "importance": 42.0
+      },
+      {
+        "feature": "syn_p_grad_ns",
+        "importance": 41.0
+      },
+      {
+        "feature": "syn_wv_asym_ew",
+        "importance": 36.7
+      },
+      {
+        "feature": "h3_emb_07",
+        "importance": 36.3
+      },
+      {
+        "feature": "lat0",
+        "importance": 36.3
+      },
+      {
+        "feature": "hours_since_genesis",
+        "importance": 35.3
+      },
+      {
+        "feature": "spread_clp5_cons",
+        "importance": 35.0
+      },
+      {
+        "feature": "cons_lat",
+        "importance": 33.3
+      },
+      {
+        "feature": "dist_atl_km",
+        "importance": 33.0
+      },
+      {
+        "feature": "syn_sst_std",
+        "importance": 32.3
+      }
+    ]
+  },
+  "miss_correlations_72h": {
+    "lat0": -0.026,
+    "lon0": 0.052,
+    "wind0_kt": 0.075,
+    "speed_6h_kmh": 0.019,
+    "syn_z_grad_ew": -0.075,
+    "syn_dz_nw": -0.012,
+    "syn_wv_asym_ew": -0.065,
+    "syn_sst_local": 0.017
+  }
+}

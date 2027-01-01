@@ -1,0 +1,155 @@
+{
+  "version": "hurricast_v1_frozen_phase4",
+  "frozen_utc": "2027-01-01T07:08:14Z",
+  "sealed_test_status": "LOCKED_UNTOUCHED",
+  "ready_for_phase5_sealed_test": true,
+  "conformal_q67": {
+    "H1": {
+      "24": 1.2478200918083266,
+      "48": 1.340118553620759,
+      "72": 1.261820994891582,
+      "96": 1.081357392455679,
+      "120": 0.9715357634632249
+    },
+    "H2": {
+      "24": 1.138893480862433,
+      "48": 1.2349609765911074,
+      "72": 1.2209820719637414,
+      "96": 1.0802495209257608,
+      "120": 0.9639656079020308
+    },
+    "H3": {
+      "24": 1.1515705599902806,
+      "48": 1.3032349165957047,
+      "72": 1.268481224021229,
+      "96": 1.145908054123981,
+      "120": 0.9199101628935898
+    },
+    "H4_spread_only": {
+      "24": 1.339229105451127,
+      "48": 1.363917221615459,
+      "72": 1.375409998572943,
+      "96": 1.3749757673210994,
+      "120": 1.3632280542523498
+    },
+    "H4": {
+      "24": 1.2789263081843534,
+      "48": 1.2660657817243988,
+      "72": 1.3617431097765977,
+      "96": 1.3685613940890033,
+      "120": 1.3275261352851082
+    }
+  },
+  "artifacts": {
+    "H1/H1_fold0.pt": {
+      "path": "/workspace/hurricast/models/phase4_v1/H1/H1_fold0.pt",
+      "bytes": 678487,
+      "sha256": "bb43d3b38b0808efc783cef9cadb55b08fbfa14015fd37127f86d89ac5505024"
+    },
+    "H1/H1_fold1.pt": {
+      "path": "/workspace/hurricast/models/phase4_v1/H1/H1_fold1.pt",
+      "bytes": 678487,
+      "sha256": "4c45e52420eb6715c8707e8cb3593a3c81723db9b4cc07a4474a7f23c513df76"
+    },
+    "H1/H1_fold2.pt": {
+      "path": "/workspace/hurricast/models/phase4_v1/H1/H1_fold2.pt",
+      "bytes": 678487,
+      "sha256": "ae593ff0c8f51855aa39f92f6c4c47c127cdd69c5be7709b03f53bdd0d655a51"
+    },
+    "H1/H1_fold3.pt": {
+      "path": "/workspace/hurricast/models/phase4_v1/H1/H1_fold3.pt",
+      "bytes": 678487,
+      "sha256": "dd5dd1a5c9490f5c6c488f68e178373ed681082f1cfaf1d407efb0d39e0863dd"
+    },
+    "H2/H2_fold0.pt": {
+      "path": "/workspace/hurricast/models/phase4_v1/H2/H2_fold0.pt",
+      "bytes": 691607,
+      "sha256": "c3c8e3e5e3eab536977ca3591c37424b8a618c51ae891eee4ad983aabfc8a179"
+    },
+    "H2/H2_fold1.pt": {
+      "path": "/workspace/hurricast/models/phase4_v1/H2/H2_fold1.pt",
+      "bytes": 691607,
+      "sha256": "b9ca4ef91ae27528577618080c246d5759cd90f2992fc6ef27b00bc214dcd505"
+    },
+    "H2/H2_fold2.pt": {
+      "path": "/workspace/hurricast/models/phase4_v1/H2/H2_fold2.pt",
+      "bytes": 691607,
+      "sha256": "75dd094858be19f0a921ddd893173e899a3d0fb568f5ab7a346a044c6ced618f"
+    },
+    "H2/H2_fold3.pt": {
+      "path": "/workspace/hurricast/models/phase4_v1/H2/H2_fold3.pt",
+      "bytes": 691607,
+      "sha256": "058cdddbc17b44ed820d141d6abf0e322afe59ebb0c0b355476883d5d037571c"
+    },
+    "H3/H3_fold0.pt": {
+      "path": "/workspace/hurricast/models/phase4_v1/H3/H3_fold0.pt",
+      "bytes": 694871,
+      "sha256": "81060d20951387afc3221e6e94ab45cd9b583d0c9456b616deb60c401f7448d8"
+    },
+    "H3/H3_fold1.pt": {
+      "path": "/workspace/hurricast/models/phase4_v1/H3/H3_fold1.pt",
+      "bytes": 694871,
+      "sha256": "34ff154eef2ff76ea71b93d7115aad5d9f9ad0b343ea75efc7c9afadd3dc359b"
+    },
+    "H3/H3_fold2.pt": {
+      "path": "/workspace/hurricast/models/phase4_v1/H3/H3_fold2.pt",
+      "bytes": 694871,
+      "sha256": "00416049c2f9bbb2a628b2a5d09b53edaaa4dc0cec1601a818891039fb1a8439"
+    },
+    "H3/H3_fold3.pt": {
+      "path": "/workspace/hurricast/models/phase4_v1/H3/H3_fold3.pt",
+      "bytes": 694871,
+      "sha256": "a5f791b30c27e0340826f36e1d6e083f0181bde0675e3839a36243bd1f1eeb34"
+    },
+    "H4/H4_tau120h.joblib": {
+      "path": "/workspace/hurricast/models/phase4_v1/H4/H4_tau120h.joblib",
+      "bytes": 4665245,
+      "sha256": "cb143027dfa3cccc60ec7f7c16011896b8ff72b25e578ede8340844ddc9a7d27"
+    },
+    "H4/H4_tau24h.joblib": {
+      "path": "/workspace/hurricast/models/phase4_v1/H4/H4_tau24h.joblib",
+      "bytes": 4533008,
+      "sha256": "2244f1b24b72f30ea2641d0afafa4893caa0cf9c97bea6c0da9fa383af150d9e"
+    },
+    "H4/H4_tau48h.joblib": {
+      "path": "/workspace/hurricast/models/phase4_v1/H4/H4_tau48h.joblib",
+      "bytes": 4597903,
+      "sha256": "e5c82d601c56c18d5451c686883dd66d044e22a2be9189bae065ad723445fc94"
+    },
+    "H4/H4_tau72h.joblib": {
+      "path": "/workspace/hurricast/models/phase4_v1/H4/H4_tau72h.joblib",
+      "bytes": 4617450,
+      "sha256": "b106168ef94860f03e3a0de0f1ef260e4ee5316fb21fd270da53c95c04dacfb8"
+    },
+    "H4/H4_tau96h.joblib": {
+      "path": "/workspace/hurricast/models/phase4_v1/H4/H4_tau96h.joblib",
+      "bytes": 4634791,
+      "sha256": "990241c83ba7f8202ebe4965e1ebe5f1b2d4992bcca301d89f48308cf73a8794"
+    },
+    "H4_spread_only/H4_spread_only_tau120h.joblib": {
+      "path": "/workspace/hurricast/models/phase4_v1/H4_spread_only/H4_spread_only_tau120h.joblib",
+      "bytes": 4586145,
+      "sha256": "88bafbba299a4b6bacada8a76dc53fd252249ec8531aa123850cd9bae99da0b0"
+    },
+    "H4_spread_only/H4_spread_only_tau24h.joblib": {
+      "path": "/workspace/hurricast/models/phase4_v1/H4_spread_only/H4_spread_only_tau24h.joblib",
+      "bytes": 4463400,
+      "sha256": "5ed1692b0871cc63bb6726737b91c00ce66d01f8c68facabab7f7359ccb260a6"
+    },
+    "H4_spread_only/H4_spread_only_tau48h.joblib": {
+      "path": "/workspace/hurricast/models/phase4_v1/H4_spread_only/H4_spread_only_tau48h.joblib",
+      "bytes": 4524078,
+      "sha256": "1a30cd711ddea1a9464bdacae213906d799224152a4049f7734bc770c384f1a5"
+    },
+    "H4_spread_only/H4_spread_only_tau72h.joblib": {
+      "path": "/workspace/hurricast/models/phase4_v1/H4_spread_only/H4_spread_only_tau72h.joblib",
+      "bytes": 4552835,
+      "sha256": "eddd7ce6efea56d070e772bdb2ffe1844b171526898af07c20a7a1056939267f"
+    },
+    "H4_spread_only/H4_spread_only_tau96h.joblib": {
+      "path": "/workspace/hurricast/models/phase4_v1/H4_spread_only/H4_spread_only_tau96h.joblib",
+      "bytes": 4552440,
+      "sha256": "3cff9df9e183fadd439233bae9b5f1b3a916ff8b786eb9be4da7035e0c4f3601"
+    }
+  }
+}
