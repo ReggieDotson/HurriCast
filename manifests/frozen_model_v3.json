@@ -1,0 +1,57 @@
+{
+  "version": "hurricast_v3_phase4c_pruned_f2",
+  "generated_utc": "2027-01-01T13:32:58Z",
+  "selected_via": "Strictly Train-OOF (2008-2016) chronological 4-fold ablation before Validation inspection",
+  "feature_families": {
+    "v2_base": true,
+    "F1_run_to_run_trend_wobble": false,
+    "F2_causal_recent_storm_model_skill": true,
+    "F3_depth_steering_synoptic_12h": false,
+    "lean_lf_head": true
+  },
+  "train_years": [
+    2008,
+    2009,
+    2010,
+    2011,
+    2012,
+    2013,
+    2014,
+    2015,
+    2016
+  ],
+  "val_years": [
+    2017,
+    2018,
+    2019,
+    2020
+  ],
+  "sealed_test_status": "LOCKED_UNTOUCHED",
+  "checkpoints": {
+    "v3_tau120h.joblib": {
+      "path": "/workspace/hurricast/models/phase4c_v3/v3_pruned_f2/v3_tau120h.joblib",
+      "bytes": 3768601,
+      "sha256": "f5e425fdf8cbd14ebbb7774e320638b0936874b2a2a8dc57c5d943ea91cdc329"
+    },
+    "v3_tau24h.joblib": {
+      "path": "/workspace/hurricast/models/phase4c_v3/v3_pruned_f2/v3_tau24h.joblib",
+      "bytes": 3956761,
+      "sha256": "43ca8a925e24768d6315355a2bdebef0c5f50654ab146a6f079c79075dac14aa"
+    },
+    "v3_tau48h.joblib": {
+      "path": "/workspace/hurricast/models/phase4c_v3/v3_pruned_f2/v3_tau48h.joblib",
+      "bytes": 3918425,
+      "sha256": "a5c86fe0545879766b8b1a5e3295a42ebc64ed21de8936b621b7d5a7e23ba4e1"
+    },
+    "v3_tau72h.joblib": {
+      "path": "/workspace/hurricast/models/phase4c_v3/v3_pruned_f2/v3_tau72h.joblib",
+      "bytes": 3889481,
+      "sha256": "91f8eb8c5a34d1751524c906902a952ea837edeb719eca4ecbe4448e7ecf30bb"
+    },
+    "v3_tau96h.joblib": {
+      "path": "/workspace/hurricast/models/phase4c_v3/v3_pruned_f2/v3_tau96h.joblib",
+      "bytes": 3853817,
+      "sha256": "b37623fe8b396fdc04e64c7e8933478c6ee1f37fdbe79ab068e4e338b034c773"
+    }
+  }
+}
