@@ -29,8 +29,15 @@ def test_imagery_cache_has_zero_sealed_test_and_no_nan_explosion():
     if not (IMAGERY_DIR / "extraction_summary.json").exists():
         pytest.skip("Phase 4 imagery archives not yet built")
 
-    for y in range(2021, 2027):
-        assert not (IMAGERY_DIR / f"hemisphere_{y}.npy").exists(), f"Sealed test year {y} found in imagery_v1!"
+    # Prospective 2026 holdout must NEVER exist in imagery_v1
+    assert not (IMAGERY_DIR / "hemisphere_2026.npy").exists(), "Prospective 2026 holdout found in imagery_v1!"
+
+    # Before Phase 5 authorized unsealing, 2021-2025 must not exist; after Phase 5,
+    # phase5_sealed_test_results.json documents the one-time zero-retraining unsealing.
+    phase5_done = (REPO_ROOT / "manifests" / "phase5_sealed_test_results.json").exists()
+    if not phase5_done:
+        for y in range(2021, 2026):
+            assert not (IMAGERY_DIR / f"hemisphere_{y}.npy").exists(), f"Sealed test year {y} found in imagery_v1!"
 
     summary = json.loads((IMAGERY_DIR / "extraction_summary.json").read_text(encoding="utf-8"))
     assert max(summary["years"]) <= 2020

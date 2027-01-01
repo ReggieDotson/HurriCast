@@ -194,11 +194,11 @@ def extract_synoptic_physics_features(
 
         def _safe_mean(a):
             m = np.isfinite(a)
-            return float(a[m].mean()) if m.any() else 0.0
+            return float(a[m].mean()) if m.any() else np.nan
 
         def _safe_std(a):
             m = np.isfinite(a)
-            return float(a[m].std()) if m.any() else 0.0
+            return float(a[m].std()) if m.any() else np.nan
 
         ir_core = _safe_mean(crop[0, 5:11, 5:11])
         ir_core_min = float(np.nanmin(crop[0, 5:11, 5:11])) if np.isfinite(crop[0, 5:11, 5:11]).any() else 250.0

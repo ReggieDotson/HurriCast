@@ -296,7 +296,7 @@ def build_lead_features(
     include_synoptic_imagery: bool = True,
 ) -> pd.DataFrame:
     """Build lean feature DataFrame for lead tau, toggling synoptic/imagery physics cleanly."""
-    assert split in ("tr", "va")
+    assert split in ("tr", "va", "te")
     k = LEADS_H.index(tau)
     df = bundle[f"df_{split}"]
     atcf = bundle[f"atcf_{split}"]
