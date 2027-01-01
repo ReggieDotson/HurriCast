@@ -10,11 +10,11 @@ venv/
 .ruff_cache/
 
 # Raw & processed datasets, caches, large binaries (never commit data)
-raw/
-data/
-processed/
-cache/
-tensors/
+/raw/
+/data/
+/processed/
+/cache/
+/tensors/
 *.nc
 *.nc4
 *.grib
