@@ -205,9 +205,13 @@ def evaluate_phase4b_model(
     ofcl_us_probs: np.ndarray | None = None,
     tvcn_us_probs: np.ndarray | None = None,
     n_boot: int = 2000,
+    allow_sealed_test: bool = False,
 ) -> dict[str, Any]:
     """Evaluate track, dynamic circle/ellipse 67% cone, recurving capture, Winkler, and landfall vs OFCL & TVCN."""
-    assert set(df_val["year"].unique()).issubset(set(VAL_YEARS)), "Anti-leakage guard: non-val years detected!"
+    if not allow_sealed_test:
+        assert set(df_val["year"].unique()).issubset(set(VAL_YEARS)), "Anti-leakage guard: non-val years detected!"
+    else:
+        assert set(df_val["year"].unique()).issubset({2021, 2022, 2023, 2024, 2025}), "Sealed test must be 2021-2025!"
 
     out: dict[str, Any] = {
         "model": model_name,

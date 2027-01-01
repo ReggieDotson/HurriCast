@@ -129,10 +129,11 @@ F3_UNC_COLS = (
 
 def _normalize_extended_atcf(
     atcf_ext_path: str | Path = "/workspace/hurricast/processed/atcf_extended_2001_2020.parquet",
+    allow_sealed_test: bool = False,
 ) -> pd.DataFrame:
     """Load and normalize extended ATCF table (strictly <= 2020), unifying UKMI/EGRI and DEEP/SHAL BAM."""
     ext = pd.read_parquet(atcf_ext_path)
-    if int(ext["year"].max()) > 2020:
+    if not allow_sealed_test and int(ext["year"].max()) > 2020:
         raise ValueError("Anti-leakage guard: sealed test years (>2020) found in ATCF extended table!")
     ext["t0_utc"] = pd.to_datetime(ext["t0_utc"], utc=True)
 
@@ -209,6 +210,7 @@ def compute_v3_extra_features_for_split(
     gefs_df: pd.DataFrame,
     syn_all_lookup: pd.DataFrame,
     era5_split: pd.DataFrame,
+    allow_sealed_test: bool = False,
 ) -> dict[int, pd.DataFrame]:
     """Compute all 3 strictly causal v3 feature families for a split (df_tr or df_va).
 
@@ -218,7 +220,7 @@ def compute_v3_extra_features_for_split(
       - Synoptic 12h tendencies compare imagery at t0_utc vs imagery at t0_utc - 12h.
     """
     # Guard against any sealed test rows
-    if int(df["year"].max()) > 2020:
+    if not allow_sealed_test and int(df["year"].max()) > 2020:
         raise ValueError("Anti-leakage guard: compute_v3_extra_features_for_split received year > 2020!")
 
     n = len(df)

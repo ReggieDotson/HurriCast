@@ -1,75 +1,46 @@
-# HurriCast
+# HurriCast — Operationally Causal Tropical Cyclone Track, Oriented Ellipse & Landfall Forecasting
 
-**Open-source research model testing whether hemisphere satellite imagery and synoptic pressure contours can predict Atlantic hurricane landfall and narrow the coastal impact corridor earlier than NHC cones and global models.**
+[![License: MIT](https://img.shields.io/badge/Code-MIT-blue.svg)](LICENSE)
+[![License: CC BY 4.0](https://img.shields.io/badge/Weights%20%26%20Docs-CC--BY--4.0-lightgrey.svg)](LICENSE-DATA-DOCS)
 
-> **Experimental Research Notice:** HurriCast is an independent scientific research project, not an official National Hurricane Center (NHC) or NOAA warning product. Never use experimental research outputs for life-safety or evacuation decisions.
+> **EXPERIMENTAL RESEARCH BETA:** HurriCast `v4-Live` is an open-source scientific research system under live beta evaluation. It is **NOT** an official forecast. For life-safety decisions and official hurricane warnings, always consult the National Hurricane Center at [https://www.nhc.noaa.gov/](https://www.nhc.noaa.gov/).
 
----
+## What HurriCast `v4-Live` Does
 
-## Research Hypothesis
+HurriCast `v4-Live` is a **100% operationally causal** 6-hourly Atlantic tropical cyclone forecasting system built strictly on live public NHC ATCF A-deck data (**ZERO `ERA5` reanalysis, ZERO `OISST`, ZERO `HURDAT2` inputs, and ZERO `OFCL`/`HCCA` inputs**):
 
-Global numerical weather prediction models (ECMWF, GFS) and the NHC official forecast cone provide strong 1–5 day guidance, yet the official 67% cone uses a fixed five-year climatological radius per lead time rather than adapting to synoptic steering regimes.
+1. **Real-Time `CARQ` Initial State & Motion:** Storm position, intensity, MSLP, and 6h/12h/24h motion/turn trends parsed directly from live ATCF `CARQ` records.
+2. **Regime-Aware Dynamical Post-Processing:** Combines early/interpolated global/regional model guidance (`TVCN`, `AVNI`, `HWFI`, `AEMN`, `CMCI`, `UKMI`/`EGRI`, `EMXI`, `NVGI`, `GFSO`, `CLP5`, BAM deep/shallow divergence) with 20-member `GEFS` directional spread and **`CARQ`-verified 12h/24h recent storm-specific model accuracy (`F2`)**.
+3. **Oriented 67% Uncertainty Ellipses:** Replaces NHC's fixed one-size-fits-all circular cone with a dynamic storm-relative ellipse separating along-track timing uncertainty from cross-track coastal location uncertainty.
+4. **100% Physically Coherent Cumulative Landfall Probabilities:** Calibrated 24h–120h US and All-Basin landfall probabilities with guaranteed temporal monotonicity (`P(24h) <= ... <= P(120h)`) and subset coherence (`P(US) <= P(Any)`).
 
-HurriCast tests whether a **minimal-variable, hemisphere-scale synoptic vision model**—consuming time-lapse infrared and water-vapor satellite imagery (`GridSat-B1`) plus clean synoptic pressure contours (`500 hPa geopotential height`, `MSLP`) and lagged sea-surface temperature (`OISST`)—can:
+## Out-of-Sample Operational Verification (`2021–2025`, 89 Storms, *B* = 5,000 Bootstrap)
 
-1. **Call landfall vs. no-landfall** across the Atlantic basin (and U.S. coastline) at **24, 48, 72, 96, and 120 hours** ahead.
-2. **Narrow the coastal landfall / impact corridor** at **matched empirical capture** (67% and 90%) relative to the operational year-specific NHC cone and multi-model consensus (`TVCN`).
+Trained strictly on `2008–2016`, ablated on `2017–2020`, and frozen with SHA-256 checksums (`manifests/frozen_model_v4_live.json`):
 
----
+| Lead | Storms ($S$) | `v4-Live` MAE | `OFCL` MAE | $Delta$ vs `OFCL` | $Delta$ vs `TVCN` | Ellipse Winkler $Delta$ vs `OFCL` | US Coastal Span $Delta$ | Recurving Capture (`v4` vs `OFCL`) | US Landfall Brier $Delta$ |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **24h** | 84 | **57.94 km** | 65.89 km | **-7.95 km (-12.1%, *p* < 0.0001)** | **-8.49 km (*p* < 0.0001)** | **-17.1% (*p* < 0.0001)** | **-19.7%** | **65.1%** vs 55.3% | **-29.0% (*p* < 0.0001)** |
+| **48h** | 73 | **107.92 km** | 113.44 km | **-5.52 km (-4.9%, *p* = 0.034)** | **-9.98 km (*p* < 0.0001)** | **-11.2% (*p* = 0.0008)** | **-16.0%** | **69.2%** vs 61.1% | -12.9% |
+| **72h** | 64 | **175.85 km** | 181.97 km | -6.12 km (-3.4%, *p* = 0.136) | **-10.89 km (*p* < 0.0001)** | **-8.1% (*p* = 0.0052)** | **-5.2%** | **69.3%** vs 48.4% | -14.7% |
+| **96h** | 52 | 281.24 km | 279.21 km | +2.03 km (+0.7%, tie) | **-8.20 km (*p* = 0.0008)** | **-8.3% (*p* = 0.0044)** | **-4.0%** | **62.5%** vs 49.2% | -28.1% |
+| **120h** | 41 | **411.50 km** | 420.04 km | -8.54 km (-2.0%, tie) | **-11.21 km (*p* = 0.026)** | **-13.0% (*p* = 0.0024)** | +2.7% | **71.0%** vs 52.6% | -43.5% |
 
-## Zero-Leakage Protocol & Frozen Splits
+## Scientific Monograph & Live Inference
 
-To prevent overfitting and data leakage, HurriCast enforces strict temporal and storm-ID isolation starting in **1991** (when HURDAT2 `L` landfall flags become complete):
+- **Full Scientific Monograph:** [`reports/hurricast_monograph.md`](reports/hurricast_monograph.md) | [`reports/hurricast_monograph.pdf`](reports/hurricast_monograph.pdf)
+- **Live 6-Hourly Inference Engine:** `src/hurricast/live/infer_v4_live.py` (includes SHA-256 checkpoint verification and hard invalid-input suppression).
+- **Operational Replay Examples:** `manifests/replay_examples_2021_2025.json` (Hurricane Ida 2021, Ian 2022, Helene 2024, Milton 2024).
 
-| Split | Seasons | Systems | Storm-Strength | Hurricanes | Major | All-Basin Landfalls (`L`) | US Landfalls (`L`) | Role |
-|---|---:|---:|---:|---:|---:|---:|---:|---|
-| **Train** | 1991–2016 | 402 | 355 | 180 | 79 | 343 | 131 | Model fitting, normalization, climatology |
-| **Validation** | 2017–2020 | 85 | 80 | 39 | 18 | 79 | 32 | Architecture selection, calibration, corridor sizing |
-| **Sealed Test** | 2021–2025 | 89 | 86 | 40 | 19 | 82 | 29 | **Locked until final model freeze** (one-shot evaluation) |
-| **Prospective Holdout** | 2026 (provisional) | 10 | 10 | 1 | 1 | — | — | Excluded until post-season best track is final |
+```python
+from hurricast.live import HurriCastV4LiveEngine
 
-- Every split assignment and source file digest is cryptographically locked in [`manifests/splits_v1.json`](manifests/splits_v1.json).
-- All inputs at forecast cycle `t0` are strictly causal (`<= t0` for satellite and synoptic fields; `t0 - 1 day` for daily OISST; operational `CARQ` initial fixes rather than post-season reanalyzed positions).
-- Significance is evaluated via **paired storm-block bootstrap** (*B* = 2,000–5,000) resampling whole storms rather than correlated 6-hour cycles.
-
----
-
-## Ablation Ladder
-
-| Rung | Inputs | Scientific Question |
-|---|---|---|
-| **H0** | Operational baselines: `OFCL` + year-specific 67% cone, `TVCN`, `AVNI`/`GFSO`, `CLP5` | What is the true operational bar on Validation (2017–2020)? |
-| **H1** | Time-lapse `GridSat-B1` IR window (`11 µm`) + Water Vapor (`6.7 µm`) + `CARQ` geolocation | Can hemisphere satellite imagery alone call landfall and place the corridor? |
-| **H2** | H1 + causal `500 hPa` geopotential height & `MSLP` contours (troughs, ridges, fronts) | Do explicit synoptic pressure contours add skill beyond satellite imagery? |
-| **H3** | H2 + causal lagged `OISST` anomaly (`t0 - 1 day`) | Does surface ocean thermal state improve landfall/intensification steering? |
-| **H4** | H3 fused with real-time operational consensus (`TVCN`) track & spread | Does synoptic vision narrow the 48–120 h corridor beyond supercomputer consensus? |
-
----
-
-## Repository Structure
-
-```
-HurriCast/
-├── docs/
-│   └── PLAN.md                      # Phase 1 research plan & verified source inventory
-├── manifests/
-│   ├── dataset_audit.json           # Live source verification & yearly storm audit
-│   ├── splits_v1.json               # SHA-256 frozen Train / Val / Sealed Test manifest
-│   └── phase3_val_baselines.json    # H0 operational baseline metrics (Validation 2017–2020 only)
-├── reports/
-│   └── phase3_val_baselines.md      # Phase 3 operational baseline audit report
-├── scripts/
-│   └── generate_splits_manifest.py  # Reproducible SHA-256 split manifest generator
-├── src/hurricast/
-│   ├── data/                        # HURDAT2, ATCF A-deck, and causal imagery extractors
-│   └── eval/                        # Track, cone, landfall, and storm-block bootstrap metrics
-└── tests/
-    └── test_splits_and_leakage.py   # Zero-leakage, causality, and manifest integrity tests
+engine = HurriCastV4LiveEngine()  # verifies SHA-256 checksums on load
+result = engine.forecast_from_atcf_lines(atcf_lines, storm_id="AL142024", storm_name="Milton")
 ```
 
----
+## Author & Licensing
 
-## License
-
-- **Code:** MIT License
-- **Documentation, Manifests, and Research Artifacts:** CC-BY-4.0
+- **Author:** Reggie Dotson (ORCID: [0009-0009-9363-8698](https://orcid.org/0009-0009-9363-8698))
+- **Code:** MIT License ([`LICENSE`](LICENSE))
+- **Frozen Weights, Manifests & Documentation:** CC-BY-4.0 ([`LICENSE-DATA-DOCS`](LICENSE-DATA-DOCS))
