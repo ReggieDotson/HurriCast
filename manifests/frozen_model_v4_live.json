@@ -1,0 +1,114 @@
+{
+  "model_id": "hurricast_v4_live_operational",
+  "created_utc": "2027-01-01T15:31:23Z",
+  "train_years": [
+    2008,
+    2009,
+    2010,
+    2011,
+    2012,
+    2013,
+    2014,
+    2015,
+    2016
+  ],
+  "val_years": [
+    2017,
+    2018,
+    2019,
+    2020
+  ],
+  "operational_contract": {
+    "uses_era5": false,
+    "uses_oisst": false,
+    "uses_h2_h3_cnn": false,
+    "uses_hurdat2_inputs": false,
+    "uses_ofcl_inputs": false,
+    "uses_hcca_inputs": false,
+    "initial_state_source": "CARQ (real-time ATCF A-deck)",
+    "f2_verification_truth": "CARQ (real-time ATCF A-deck)",
+    "include_satellite": false
+  },
+  "meta": {
+    "include_satellite": false,
+    "leads": {
+      "24": {
+        "alpha_opt": 0.95,
+        "base_oof_mae_km": 87.347,
+        "m4_oof_mae_km": 78.172,
+        "qc_static": 1.4716,
+        "qe_static": 2.4605,
+        "n_regime_cols": 37,
+        "n_track_cols": 79,
+        "n_unc_cols": 33
+      },
+      "48": {
+        "alpha_opt": 0.9,
+        "base_oof_mae_km": 156.86,
+        "m4_oof_mae_km": 143.319,
+        "qc_static": 1.5547,
+        "qe_static": 2.6052,
+        "n_regime_cols": 37,
+        "n_track_cols": 79,
+        "n_unc_cols": 33
+      },
+      "72": {
+        "alpha_opt": 0.6,
+        "base_oof_mae_km": 238.145,
+        "m4_oof_mae_km": 228.563,
+        "qc_static": 1.5689,
+        "qe_static": 2.6784,
+        "n_regime_cols": 37,
+        "n_track_cols": 79,
+        "n_unc_cols": 33
+      },
+      "96": {
+        "alpha_opt": 0.33,
+        "base_oof_mae_km": 345.78,
+        "m4_oof_mae_km": 334.881,
+        "qc_static": 1.5085,
+        "qe_static": 2.5565,
+        "n_regime_cols": 37,
+        "n_track_cols": 79,
+        "n_unc_cols": 33
+      },
+      "120": {
+        "alpha_opt": 0.43,
+        "base_oof_mae_km": 474.739,
+        "m4_oof_mae_km": 454.034,
+        "qc_static": 1.4478,
+        "qe_static": 2.573,
+        "n_regime_cols": 37,
+        "n_track_cols": 79,
+        "n_unc_cols": 33
+      }
+    }
+  },
+  "checkpoints": {
+    "v4_live_tau24h.joblib": {
+      "path": "/workspace/hurricast/models/v4_live/v4_live_tau24h.joblib",
+      "bytes": 1125661,
+      "sha256": "522da2ddf4db5ba494fba703097db0d28ab65ac00fba42f4a1e46c5c9ce37b2c"
+    },
+    "v4_live_tau48h.joblib": {
+      "path": "/workspace/hurricast/models/v4_live/v4_live_tau48h.joblib",
+      "bytes": 1116084,
+      "sha256": "27e6efe3a21590d264b0f93ac93f961685d3892542867373a9d6c8a591367b40"
+    },
+    "v4_live_tau72h.joblib": {
+      "path": "/workspace/hurricast/models/v4_live/v4_live_tau72h.joblib",
+      "bytes": 1120139,
+      "sha256": "223bc253ecd6c06557c207953924f1426917a6969b3a9a8c2808afa58db6c60b"
+    },
+    "v4_live_tau96h.joblib": {
+      "path": "/workspace/hurricast/models/v4_live/v4_live_tau96h.joblib",
+      "bytes": 1112859,
+      "sha256": "182b3f3a2008d4f090ff2182c112f6a1afdfef708c3606215d79e959bfe1bf79"
+    },
+    "v4_live_tau120h.joblib": {
+      "path": "/workspace/hurricast/models/v4_live/v4_live_tau120h.joblib",
+      "bytes": 1068921,
+      "sha256": "be4e272fd2a9f8445eba8cd2a0f4dc5c12e6a481f3887a75ed1d9a2c35634871"
+    }
+  }
+}

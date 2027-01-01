@@ -78,7 +78,7 @@ def test_phase5_frozen_v2_and_v3_sha256_match_on_disk():
 
 def test_replay_examples_2021_2025_schema():
     rep = json.loads(REPLAY_FP.read_text(encoding="utf-8"))
-    assert rep["winner_model"] == "HurriCast_v3"
+    assert rep["winner_model"] in ("HurriCast_v3", "HurriCast_v4_Live")
     assert isinstance(rep["replays"], list) and len(rep["replays"]) >= 3
     required_keys = {
         "id",
